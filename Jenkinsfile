@@ -30,7 +30,7 @@ pipeline {
 
                     echo report
 
-                    def scoreMatcher = (report =~ /FINAL SCORE: (\\d+)\\/100/)
+                    def scoreMatcher = (report =~ /FINAL SCORE: (\d+)\/100/)
 
                     if (!scoreMatcher.find()) {
                         error('Could not find evaluation score')
