@@ -14,7 +14,6 @@ pipeline {
             steps {
                 sh '''
                     rm -rf evaluation-script
-
                     git clone --depth 1 https://github.com/kapil28V/pr-evaluation-script.git evaluation-script
                 '''
             }
@@ -43,19 +42,48 @@ pipeline {
             }
         }
 
-        stage('Decide Pull Request Outcome') {
+        stage('Merge or Close Pull Request') {
+            when {
+                changeRequest target: 'dev'
+            }
+
             steps {
                 script {
-                    if (env.EVALUATION_SCORE.toInteger() > 75) {
-                        echo 'APPROVED: Score is greater than 75.'
-                        echo 'Next action: Automatically merge Pull Request.'
-                    } else {
-                        echo 'REJECTED: Score is 75 or below.'
-                        echo 'Next action: Automatically close Pull Request.'
+                    withCredentials([usernamePassword(
+                        credentialsId: 'github-pr-username-token',
+                        usernameVariable: 'GITHUB_USER',
+                        passwordVariable: 'GITHUB_TOKEN'
+                    )]) {
+
+                        if (env.EVALUATION_SCORE.toInteger() > 75) {
+                            sh '''
+                                curl --fail-with-body -sS \
+                                  -X PUT \
+                                  -H "Accept: application/vnd.github+json" \
+                                  -H "Authorization: Bearer $GITHUB_TOKEN" \
+                                  -H "X-GitHub-Api-Version: 2022-11-28" \
+                                  https://api.github.com/repos/kapil28V/pr-source-app/pulls/$CHANGE_ID/merge \
+                                  -d '{"merge_method":"merge"}'
+                            '''
+
+                            echo 'Pull Request merged successfully.'
+
+                        } else {
+                            sh '''
+                                curl --fail-with-body -sS \
+                                  -X PATCH \
+                                  -H "Accept: application/vnd.github+json" \
+                                  -H "Authorization: Bearer $GITHUB_TOKEN" \
+                                  -H "X-GitHub-Api-Version: 2022-11-28" \
+                                  https://api.github.com/repos/kapil28V/pr-source-app/pulls/$CHANGE_ID \
+                                  -d '{"state":"closed"}'
+                            '''
+
+                            echo 'Pull Request closed because score is 75 or below.'
+                        }
                     }
                 }
             }
         }
     }
 }
-
