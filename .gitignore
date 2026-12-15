@@ -1,4 +1,8 @@
 venv/
+.jenkins-venv/
 __pycache__/
 *.pyc
 .env
+app.log
+app.pid
+evaluation-script/
