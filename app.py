@@ -5,12 +5,12 @@ app = Flask(__name__)
 
 @app.route("/")
 def home():
-    return "Welcome to Jenkins PR Evaluation Assignment!"
+    return "Incorrect homepage content"
 
 @app.route("/health")
 def health():
     return jsonify({
-        "status": "healthy",
+        "status": "unhealthy",
         "application": "pr-source-app"
     })
 @app.route("/about")
